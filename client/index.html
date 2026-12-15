@@ -10,36 +10,35 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Buvette FJKM">
 <meta name="theme-color" content="#eaf5fd">
 <style>
-  html, body { margin: 0; height: 100%; background: #eaf5fd; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #2a1a12; }
-  #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; padding-top: env(safe-area-inset-top); box-sizing: border-box; background: #eaf5fd; }
-  #attente, #hors { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 24px; background: #eaf5fd; }
-  #attente img, #hors img { width: 110px; height: 110px; border-radius: 22px; }
+  html, body { margin: 0; min-height: 100%; background: #eaf5fd; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #2a1a12; }
+  .ecran { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 24px; }
+  .ecran img { width: 110px; height: 110px; border-radius: 22px; }
   #hors { display: none; }
   button { font: inherit; font-weight: 700; border: 0; border-radius: 999px; padding: 12px 22px; background: #ff6600; color: #fff; min-height: 44px; }
 </style>
 </head>
 <body>
-<div id="attente"><img src="icone-192.png" alt=""><div>Chargement…</div></div>
-<iframe id="app" title="Buvette et tombola" allow="clipboard-write"></iframe>
-<div id="hors" role="alert"><img src="icone-192.png" alt=""><b>Pas de connexion internet</b><div>Vérifiez le Wi-Fi ou les données mobiles, puis réessayez.</div><button type="button" id="encore">Réessayer</button></div>
+<div class="ecran" id="attente"><img src="icone-192.png" alt=""><div>Chargement…</div></div>
+<div class="ecran" id="hors" role="alert"><img src="icone-192.png" alt=""><b>Connexion impossible</b><div>Vérifiez le Wi-Fi ou les données mobiles, puis réessayez.</div><button type="button" id="encore">Réessayer</button></div>
 <script>
-  /* l'application affiche la page Apps Script de la buvette, en plein écran */
-  var EXEC = "https://script.google.com/macros/s/AKfycbyQckM2Iv0Ps_perglGUyD7D-F178P1PJxS0f2CbFVfghIrRfw74rZ-2Wadcoqp0qMb/exec";
-  var q = new URLSearchParams(location.search);
-  q.delete("app");
-  var app = document.getElementById("app");
-  app.addEventListener("load", function () { document.getElementById("attente").style.display = "none"; });
-  app.src = EXEC + (q.toString() ? "?" + q.toString() : "");
-  function etat() { document.getElementById("hors").style.display = navigator.onLine ? "none" : "flex"; }
-  addEventListener("online", function () { etat(); location.reload(); });
-  addEventListener("offline", etat);
-  etat();
+  /* télécharge l'écran de la buvette depuis le serveur, sans compte Google, puis l'affiche */
+  var SERVEUR = "https://script.google.com/macros/s/AKfycbyQckM2Iv0Ps_perglGUyD7D-F178P1PJxS0f2CbFVfghIrRfw74rZ-2Wadcoqp0qMb/exec";
+  function erreur() {
+    document.getElementById("attente").style.display = "none";
+    document.getElementById("hors").style.display = "flex";
+  }
   document.getElementById("encore").onclick = function () { location.reload(); };
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
+  fetch(SERVEUR + "?ui=client", { cache: "no-store" })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+    .then(function (html) {
+      if (html.indexOf("<html") < 0) throw new Error("page");
+      document.open(); document.write(html); document.close();
+    })
+    .catch(erreur);
 </script>
 </body>
 </html>
